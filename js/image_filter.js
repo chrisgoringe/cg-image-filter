@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
-import { create, sound_maker, setup_dom_monitoring, FILTER_TYPES } from "./utils.js";
+import { create, sound_maker, setup_dom_monitoring, FILTER_TYPES, MASK_TYPES } from "./utils.js";
 import { popup } from "./popup.js";
 import { setup_mask_events } from "./mask_utils.js";
 
@@ -154,5 +154,10 @@ function set_graph_id_widget(node) {
         graph_id_widget.value = `${app.graph.id}`
         graph_id_widget.computeSize = () => [0,0]  
     }
+    if (MASK_TYPES.includes(node.type)) {
+        node.widgets?.filter((w)=>w.name.startsWith('extra')).forEach((w)=>{
+            w.hidden      = true
+            w.computeSize = () => [0,0] 
+        })
+    }
 }
-

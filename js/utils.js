@@ -2,7 +2,7 @@ import { app  } from "../../scripts/app.js";
 import { Log } from "./log.js";
 
 export const FILTER_TYPES = ["Image Filter","Text Image Filter","Text Image Filter with Extras","Mask Image Filter", "Image Filter for List"]
-
+export const MASK_TYPES   = ["Mask Image Filter"]
 
 export function create( tag, clss, parent, properties ) {
     const nd = document.createElement(tag);
@@ -15,7 +15,6 @@ export function create( tag, clss, parent, properties ) {
 export function running_nodes2() {
     return app.ui.settings.getSettingValue('Comfy.VueNodes.Enabled')
 }
-
 
 /*
 Detect when an image preview is added to the DOM

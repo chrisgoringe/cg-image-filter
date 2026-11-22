@@ -312,7 +312,6 @@ class MaskImageFilter(FilterNodeBase, io.ComfyNode):
         else:
             input_to_send = image
 
-
         last_mask_file = cls.newest_mask_file()
 
         urls = cls.save_images_return_urls(images=input_to_send, **kwargs)
@@ -326,22 +325,12 @@ class MaskImageFilter(FilterNodeBase, io.ComfyNode):
         }
         response = send_and_wait(payload, timeout, graph_id)
         
-        started_waiting_at = time.monotonic()
-        while ( 
-            ((mask_file:=cls.newest_mask_file()) == last_mask_file) and 
-            (time.monotonic()-started_waiting_at < 5)): time.sleep(1)
+        mask_file = cls.newest_mask_file()
         
-        if (mask_file==last_mask_file):
-            try:
-                mask = mask if mask is not None else cls.load_mask(urls[0]['filename']+" [temp]")
-            except Exception as e:
-                print(f"{e} - setting mask to None")
-                mask = None
-        elif (mask_file is not None):
-            mask = cls.load_mask(mask_file)
+        if (mask_file is None or mask_file==last_mask_file): # no mask saved: means we cancelled
+            raise InterruptProcessingException() 
 
-        if mask is None: 
-            mask = torch.zeros_like(image[...,0]) 
+        mask = cls.load_mask(mask_file)
 
         if if_no_mask == 'cancel' and torch.all(mask==0): raise InterruptProcessingException() 
 
