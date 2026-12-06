@@ -35,7 +35,7 @@
 
 .cgfloat_body .row {
     color: white;
-    padding: 0px 4px;
+    /*padding: 0px 4px;*/
     display: flex;
     align-items: center;
     justify-content: center;
@@ -59,19 +59,27 @@
 }
 
 .cgfloat_body button {
-    margin: 4px;
-    padding: 2px;
+    margin: 2px;
     min-width: 70px;
+    border: thin outset;
+    border-radius: 8px;
 }
 
 /* Extras */
 .cgfloat_body .row.extras {
     flex-direction: column;
+    border-bottom: none;
 }
 
 .cgfloat_body .row.extras .extra {
     width: 100%;
     margin: 2px 0;
+    padding-left: 4px;
+    border-bottom: 1px dashed rgba(0, 0, 0, 0.45);
+}
+
+input.extra:first-child {
+    border-top:none;
 }
 
 /* Tips */

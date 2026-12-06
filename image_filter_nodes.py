@@ -32,11 +32,11 @@ class FilterNodeBase:
         f = os.path.join(type, file)+append
         return cls._load_image.load_image(f)[1]
     
-    @classmethod
-    def newest_mask_file(cls) -> Path|None:
-        dr = Path(folder_paths.get_input_directory())
-        masked_files = list(dr.glob("*masked*"))
-        return max([f for f in masked_files], key=lambda item: item.stat().st_birthtime) if masked_files else None
+    #@classmethod
+    #def newest_mask_file(cls) -> Path|None:
+    #    dr = Path(folder_paths.get_input_directory())
+    #    masked_files = list(dr.glob("*masked*"))
+    #    return max([f for f in masked_files], key=lambda item: item.stat().st_birthtime) if masked_files else None
     
     @classmethod
     def fingerprint_inputs(cls, **kwargs): # type: ignore
@@ -312,8 +312,7 @@ class MaskImageFilter(FilterNodeBase, io.ComfyNode):
         else:
             input_to_send = image
 
-
-        last_mask_file = cls.newest_mask_file()
+        #last_mask_file = cls.newest_mask_file()
 
         urls = cls.save_images_return_urls(images=input_to_send, **kwargs)
         if not Path(audiofile).suffix: audiofile += ".mp3"
@@ -326,22 +325,15 @@ class MaskImageFilter(FilterNodeBase, io.ComfyNode):
         }
         response = send_and_wait(payload, timeout, graph_id)
         
-        started_waiting_at = time.monotonic()
-        while ( 
-            ((mask_file:=cls.newest_mask_file()) == last_mask_file) and 
-            (time.monotonic()-started_waiting_at < 5)): time.sleep(1)
+        mask_file = response.masked_image
         
-        if (mask_file==last_mask_file):
-            try:
-                mask = mask if mask is not None else cls.load_mask(urls[0]['filename']+" [temp]")
-            except Exception as e:
-                print(f"{e} - setting mask to None")
-                mask = None
-        elif (mask_file is not None):
-            mask = cls.load_mask(mask_file)
+        if (mask_file is None): # no mask saved: means we cancelled
+            raise InterruptProcessingException() 
 
-        if mask is None: 
-            mask = torch.zeros_like(image[...,0]) 
+        try:
+            mask = cls.load_mask(mask_file)
+        except:
+            raise InterruptProcessingException() 
 
         if if_no_mask == 'cancel' and torch.all(mask==0): raise InterruptProcessingException() 
 

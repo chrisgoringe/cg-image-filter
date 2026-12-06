@@ -1,12 +1,11 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js"
 
-import { mask_editor_listen_for_cancel, mask_editor_showing, hide_mask_editor, press_maskeditor_cancel, press_maskeditor_save, new_editor, open_maskeditor } from "./mask_utils.js";
+import { open_maskeditor } from "./mask_utils.js";
 import { Log } from "./log.js";
-import { create, sound_maker, remove_image_previews} from "./utils.js";
+import { create, sound_maker} from "./utils.js";
 import { FloatingWindow } from "./floating_window.js";
 
-//const EXTENSION_NODES = ["Image Filter", "Text Image Filter", "Mask Image Filter", "Text Image Filter with Extras",]
 const POPUP_NODES = ["Image Filter", "Text Image Filter", "Text Image Filter with Extras",]
 const MASK_NODES = ["Mask Image Filter",]
 
@@ -27,8 +26,6 @@ const State = Object.freeze({
     TEXT        : 4,
     ZOOMED      : 5,
 })
-
-
 
 const stored_texts = {}
 
@@ -77,12 +74,6 @@ class Popup extends HTMLElement {
         this.send_button.addEventListener(  'click', this.send_current_state.bind(this) )
         this.cancel_button.addEventListener('click', this.send_cancel.bind(this) )
         this.toggle_button.addEventListener('click', this.toggleHide.bind(this))
-
-        this.mask_button_row    = create('span', 'buttons row', this.floating_window.body)
-        this.mask_send_button   = create('button', 'control', this.mask_button_row, {innerText:"Send"} )
-        this.mask_cancel_button = create('button', 'control', this.mask_button_row, {innerText:"Cancel"} )
-        this.mask_send_button.addEventListener(  'click', press_maskeditor_save )
-        this.mask_cancel_button.addEventListener('click', press_maskeditor_cancel )
 
         this.text_edit = create('textarea', 'text_edit row', this.floating_window.body)
         this.text_edit.id = 'text_edit'
@@ -158,7 +149,6 @@ class Popup extends HTMLElement {
         this.visible(this.counter_row, (state==State.FILTER || state==State.ZOOMED || state==State.TEXT))
         this.visible(this.button_row, state!=State.MASK)
         this.disabled(this.send_button, (state==State.FILTER || state==State.ZOOMED) && this.picked.size==0)
-        this.visible(this.mask_button_row, state==State.MASK && new_editor() && false)
         this.visible(this.extras_row, this.n_extras>0)
         this.visible(this.tip_row, this.tip_row.innerHTML.length>0)
         this.visible(this.text_edit, state==State.TEXT)
@@ -168,8 +158,6 @@ class Popup extends HTMLElement {
             this.highlighted(this.zoomed, this.picked.has(`${img_index}`))
             this.zoomed_number.innerHTML = `${img_index+1}/${this.n_images}`
         }
-
-        if (state!=State.MASK) hide_mask_editor()
 
         this.toggle_button.innerText = this.hidden_by_toggle ? "Show" : "Hide"
         this.visible(this.toggle_button, (state==State.FILTER || state==State.ZOOMED || state==State.TEXT))
@@ -238,9 +226,6 @@ class Popup extends HTMLElement {
     request_reset() { this._send_response({special:REQUEST_RESHOW}, true) }
 
     close() { 
-        if (this.state==State.MASK) {
-            press_maskeditor_cancel()
-        }
         this.state = State.INACTIVE
         this.render()
     }
@@ -362,14 +347,6 @@ class Popup extends HTMLElement {
 
     }
 
-    window_not_showing(uid) {
-        const node = this.find_node(uid)
-        return (
-            (POPUP_NODES.includes(node.type) && this.classList.contains('hidden')) ||
-            (MASK_NODES.includes(node.type) && !mask_editor_showing())
-        )
-    }
-
     set_title(title) {
         this.floating_window.set_title(title)
         var pos = this.floater_position()
@@ -380,12 +357,8 @@ class Popup extends HTMLElement {
     }
 
     handle_maskedit(detail) {
-        if ( mask_editor_showing() ) {
-            return
-        }
         if (!this.node) {
             Log.log(`No node to handle maskedit - maybe it's been removed`)
-            this.seen_editor = true
         } else {
             this.state = State.MASK
             this.node.imgs = []
@@ -397,23 +370,7 @@ class Popup extends HTMLElement {
             })
             this.node.imageIndex = 0
             open_maskeditor(this.node)
-            this.seen_editor = false
         }
-        setTimeout(this.wait_while_mask_editing.bind(this), 200)
-    }
-
-    wait_while_mask_editing() {
-        if (!this.seen_editor && mask_editor_showing()) {
-            mask_editor_listen_for_cancel( this.send_cancel.bind(this) )
-            this.render()
-            this.seen_editor = true
-        }
-
-        if (mask_editor_showing()) {
-            setTimeout(this.wait_while_mask_editing.bind(this), 100)
-        } else {
-            setTimeout(this.when_mask_editor_closes.bind(this), 100) 
-        } 
     }
 
     when_mask_editor_closes() {
@@ -423,7 +380,6 @@ class Popup extends HTMLElement {
         } else {
             this._send_response({masked_image:this.node.images?.[0]?.filename})
         }
-        remove_image_previews(this.node)
     }
 
     extract_filename(url_string) {
@@ -737,4 +693,7 @@ customElements.define('cg-imgae-filter-popup', Popup)
 
 export const popup = new Popup()
 
-
+window.addEventListener("maskeditor:opened", () => {
+    mask_edit_window_open = true
+});
+window.addEventListener("maskeditor:closed", popup.when_mask_editor_closes.bind(popup))
