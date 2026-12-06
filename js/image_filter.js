@@ -5,7 +5,7 @@ import { create, sound_maker, setup_dom_monitoring, FILTER_TYPES, MASK_TYPES } f
 import { popup } from "./popup.js";
 import { setup_mask_events } from "./mask_utils.js";
 
-const VERSION = "1.9.3"  // sync:version
+const VERSION = "1.9.4"  // sync:version
 
 app.registerExtension({
 	name: "cg.image_filter",
