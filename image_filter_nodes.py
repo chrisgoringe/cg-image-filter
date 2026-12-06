@@ -32,11 +32,11 @@ class FilterNodeBase:
         f = os.path.join(type, file)+append
         return cls._load_image.load_image(f)[1]
     
-    @classmethod
-    def newest_mask_file(cls) -> Path|None:
-        dr = Path(folder_paths.get_input_directory())
-        masked_files = list(dr.glob("*masked*"))
-        return max([f for f in masked_files], key=lambda item: item.stat().st_birthtime) if masked_files else None
+    #@classmethod
+    #def newest_mask_file(cls) -> Path|None:
+    #    dr = Path(folder_paths.get_input_directory())
+    #    masked_files = list(dr.glob("*masked*"))
+    #    return max([f for f in masked_files], key=lambda item: item.stat().st_birthtime) if masked_files else None
     
     @classmethod
     def fingerprint_inputs(cls, **kwargs): # type: ignore
@@ -312,7 +312,7 @@ class MaskImageFilter(FilterNodeBase, io.ComfyNode):
         else:
             input_to_send = image
 
-        last_mask_file = cls.newest_mask_file()
+        #last_mask_file = cls.newest_mask_file()
 
         urls = cls.save_images_return_urls(images=input_to_send, **kwargs)
         if not Path(audiofile).suffix: audiofile += ".mp3"
@@ -325,12 +325,15 @@ class MaskImageFilter(FilterNodeBase, io.ComfyNode):
         }
         response = send_and_wait(payload, timeout, graph_id)
         
-        mask_file = cls.newest_mask_file()
+        mask_file = response.masked_image
         
-        if (mask_file is None or mask_file==last_mask_file): # no mask saved: means we cancelled
+        if (mask_file is None): # no mask saved: means we cancelled
             raise InterruptProcessingException() 
 
-        mask = cls.load_mask(mask_file)
+        try:
+            mask = cls.load_mask(mask_file)
+        except:
+            raise InterruptProcessingException() 
 
         if if_no_mask == 'cancel' and torch.all(mask==0): raise InterruptProcessingException() 
 
