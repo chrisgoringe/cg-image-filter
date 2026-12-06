@@ -63,7 +63,7 @@ class Popup extends HTMLElement {
         this.counter_text         = create('span', 'counter_text', this.counter_row)
         this.counter_reset_button.addEventListener('click', this.request_reset.bind(this) ) 
 
-        this.extras_row = create('span', 'extras row', this.floating_window.body)
+        this.extras_row = create('span', 'extras', this.floating_window.body)
 
         this.tip_row = create('span', 'tip row', this.floating_window.body)
 
